@@ -76,3 +76,5 @@ carepulse-hospital-system/
 - **Patient Portal:** Full profile & emergency contacts, active ward/bed admission status, upcoming/past consultations, PDF download & `@media print` prescription printing, and connected pharmacy checkout (UPI, Card, Net Banking) with itemized receipt generation.
 - **Doctor Portal:** Assigned/visiting patient queue, full patient medical history & allergy alerts, inpatient room/bed visibility, clinical diagnosis/notes editor, and direct medicine prescribing linked to pharmacy stock.
 - **Admin Portal:** Ward/room/bed occupancy dashboard (`Available` / `Occupied` / `Maintenance`), bed allotment to outpatients, confirmation-guarded patient discharge, doctor onboarding, and system-wide consultation & pharmacy receipt oversight.
+
+> **Payment demo:** Checkout validates the selected UPI, masked-card, or net-banking details and records a local demo transaction and receipt. It does not connect to a payment provider or charge real accounts.
