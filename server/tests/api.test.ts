@@ -7,7 +7,7 @@ process.env.CAREPULSE_DB_PATH = ':memory:';
 const { createApp } = await import('../src/app.js');
 const { initSchema } = await import('../src/db/schema.js');
 const { resetAndSeed } = await import('../src/db/seed.js');
-const { closeDb } = await import('../src/db/connection.js');
+const { closeDb, getDb } = await import('../src/db/connection.js');
 
 let server: http.Server;
 let baseUrl: string;
@@ -121,6 +121,35 @@ describe('CarePulse API & RBAC', () => {
 
     const patConsults = await api('/api/patient/consultations', {}, patToken);
     assert.ok(patConsults.data.consultations.length >= 2);
+
+    const foreignPrescription = getDb()
+      .prepare(
+        `SELECT p.id
+         FROM prescriptions p
+         JOIN consultations c ON c.id = p.consultation_id
+         JOIN patients patient ON patient.id = c.patient_id
+         JOIN users u ON u.id = patient.user_id
+         WHERE u.email != ?
+         LIMIT 1`
+      )
+      .get('patient@carepulse.org') as { id: number } | undefined;
+    assert.ok(foreignPrescription, 'Expected a prescription owned by another patient');
+
+    const rejectedOrder = await api(
+      '/api/pharmacy/orders',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          consultationId: patConsults.data.consultations[0].id,
+          items: [{ medicineId: med.id, prescriptionId: foreignPrescription.id, quantity: 1 }],
+          paymentMode: 'UPI',
+          paymentDetails: 'aarav@upi',
+          deliveryAddress: '42 Residency Road, Bengaluru',
+        }),
+      },
+      patToken
+    );
+    assert.equal(rejectedOrder.status, 403);
 
     const orderRes = await api(
       '/api/pharmacy/orders',

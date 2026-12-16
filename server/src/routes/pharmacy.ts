@@ -92,13 +92,44 @@ router.post('/orders', requireRole('patient'), (req, res) => {
       }
 
       let medicineId = rawItem.medicineId ? Number(rawItem.medicineId) : null;
-      const prescriptionId = rawItem.prescriptionId ? Number(rawItem.prescriptionId) : null;
+      const prescriptionId =
+        rawItem.prescriptionId === undefined || rawItem.prescriptionId === null || rawItem.prescriptionId === ''
+          ? null
+          : Number(rawItem.prescriptionId);
 
-      if (prescriptionId && !medicineId) {
+      if (prescriptionId !== null) {
+        if (!Number.isInteger(prescriptionId) || prescriptionId <= 0) {
+          db.exec('ROLLBACK');
+          res.status(400).json({ error: 'Invalid prescription reference.' });
+          return;
+        }
+
         const rx = db
-          .prepare('SELECT medicine_id FROM prescriptions WHERE id = ?')
-          .get(prescriptionId) as { medicine_id: number | null } | undefined;
-        medicineId = rx?.medicine_id ?? null;
+          .prepare(
+            `SELECT p.medicine_id, c.patient_id, c.id AS consultation_id
+             FROM prescriptions p
+             JOIN consultations c ON c.id = p.consultation_id
+             WHERE p.id = ?`
+          )
+          .get(prescriptionId) as
+          | { medicine_id: number | null; patient_id: number; consultation_id: number }
+          | undefined;
+        if (
+          !rx ||
+          rx.patient_id !== patientId ||
+          (consultationId && rx.consultation_id !== Number(consultationId))
+        ) {
+          db.exec('ROLLBACK');
+          res.status(403).json({ error: 'Prescription does not belong to this patient or consultation.' });
+          return;
+        }
+
+        if (medicineId && medicineId !== rx.medicine_id) {
+          db.exec('ROLLBACK');
+          res.status(400).json({ error: 'The selected medicine does not match the prescription.' });
+          return;
+        }
+        medicineId = rx.medicine_id;
       }
 
       if (!medicineId) {
