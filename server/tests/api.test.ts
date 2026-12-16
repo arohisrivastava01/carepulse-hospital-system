@@ -151,6 +151,36 @@ describe('CarePulse API & RBAC', () => {
     );
     assert.equal(rejectedOrder.status, 403);
 
+    const invalidUpiOrder = await api(
+      '/api/pharmacy/orders',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          items: [{ medicineId: med.id, quantity: 1 }],
+          paymentMode: 'UPI',
+          paymentDetails: 'aarav',
+          deliveryAddress: '42 Residency Road, Bengaluru',
+        }),
+      },
+      patToken
+    );
+    assert.equal(invalidUpiOrder.status, 400);
+
+    const rawCardOrder = await api(
+      '/api/pharmacy/orders',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          items: [{ medicineId: med.id, quantity: 1 }],
+          paymentMode: 'Card',
+          paymentDetails: '4111111111111111',
+          deliveryAddress: '42 Residency Road, Bengaluru',
+        }),
+      },
+      patToken
+    );
+    assert.equal(rawCardOrder.status, 400);
+
     const orderRes = await api(
       '/api/pharmacy/orders',
       {
@@ -169,6 +199,27 @@ describe('CarePulse API & RBAC', () => {
     assert.ok(orderRes.data.order.receipt_number.startsWith('RCPT-'));
     assert.ok(orderRes.data.order.transaction_id.startsWith('TXN-UPI-'));
     assert.equal(orderRes.data.order.items.length, 1);
+
+    for (const [mode, details, prefix] of [
+      ['Card', 'Card ending 8841', 'CRD'],
+      ['Net Banking', 'HDFC NetBanking', 'NBK'],
+    ] as const) {
+      const modeOrder = await api(
+        '/api/pharmacy/orders',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            items: [{ medicineId: med.id, quantity: 1 }],
+            paymentMode: mode,
+            paymentDetails: details,
+            deliveryAddress: '42 Residency Road, Bengaluru',
+          }),
+        },
+        patToken
+      );
+      assert.equal(modeOrder.status, 201);
+      assert.ok(modeOrder.data.order.transaction_id.startsWith(`TXN-${prefix}-`));
+    }
   });
 
   it('allows admin to allot a bed to an outpatient and discharge to release bed', async () => {

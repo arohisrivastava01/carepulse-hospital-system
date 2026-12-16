@@ -44,8 +44,22 @@ router.post('/orders', requireRole('patient'), (req, res) => {
     return;
   }
 
-  if (!paymentDetails || String(paymentDetails).trim().length < 3) {
+  const normalizedPaymentDetails = typeof paymentDetails === 'string' ? paymentDetails.trim() : '';
+  if (!normalizedPaymentDetails || normalizedPaymentDetails.length < 3) {
     res.status(400).json({ error: 'Provide valid payment details for the selected payment mode.' });
+    return;
+  }
+
+  if (
+    paymentMode === 'UPI' &&
+    !/^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,63}$/.test(normalizedPaymentDetails)
+  ) {
+    res.status(400).json({ error: 'Enter a valid UPI ID (for example, name@bank).' });
+    return;
+  }
+
+  if (paymentMode === 'Card' && !/^Card ending \d{4}$/.test(normalizedPaymentDetails)) {
+    res.status(400).json({ error: 'Only a masked card reference may be submitted.' });
     return;
   }
 
@@ -206,7 +220,7 @@ router.post('/orders', requireRole('patient'), (req, res) => {
       `INSERT INTO payment_receipts
        (receipt_number, order_id, patient_id, transaction_id, payment_mode, payment_details, amount_paid)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(receiptNumber, orderId, patientId, transactionId, paymentMode, String(paymentDetails).trim(), totalAmount);
+    ).run(receiptNumber, orderId, patientId, transactionId, paymentMode, normalizedPaymentDetails, totalAmount);
 
     db.exec('COMMIT');
 
