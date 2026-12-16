@@ -19,7 +19,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Consultation, Medicine, PatientProfile, PharmacyOrder, PublicDoctor } from '../types';
-import { formatCurrency, formatDateOnly, formatDateTime } from '../utils/format';
+import { formatCurrency, formatDateOnly, formatDateTime, getDefaultBookingDateTime } from '../utils/format';
 import { downloadPrescriptionPdf, downloadReceiptPdf } from '../utils/pdf';
 
 interface CartItem {
@@ -69,12 +69,12 @@ export function PatientDashboard() {
 
   // Book consultation
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [bookingForm, setBookingForm] = useState({
+  const [bookingForm, setBookingForm] = useState(() => ({
     doctorId: '',
-    scheduledAt: '2026-12-20T11:00',
+    scheduledAt: getDefaultBookingDateTime(),
     consultationType: 'Online Video',
     chiefComplaint: '',
-  });
+  }));
   const [bookingBusy, setBookingBusy] = useState(false);
 
   // Pharmacy cart & checkout

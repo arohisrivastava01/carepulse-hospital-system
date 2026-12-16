@@ -11,6 +11,15 @@ export function formatPdfCurrency(amount: number): string {
   return `INR ${(Number(amount) || 0).toFixed(2)}`;
 }
 
+export function getDefaultBookingDateTime(now = new Date()): string {
+  const appointment = new Date(now);
+  appointment.setDate(appointment.getDate() + 1);
+  appointment.setHours(11, 0, 0, 0);
+
+  const localDateTime = new Date(appointment.getTime() - appointment.getTimezoneOffset() * 60_000);
+  return localDateTime.toISOString().slice(0, 16);
+}
+
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—';
   const normalized = value.includes('T') ? value : value.replace(' ', 'T');
